@@ -1,5 +1,7 @@
 package com.fitness.activityService.service;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import com.fitness.activityService.client.UserServiceClient;
@@ -19,6 +21,10 @@ public class ActivityService {
     private final ActivityRepository activityRepository;
     private final ActivityMapper activityMapper;
     private final UserServiceClient userServiceClient;
+    private final KafkaTemplate<String, Activity> kafkaTemplate;
+
+    @Value("${kafka.topic.name}")
+    private String topicName;
 
     public TrackActivityResponseDto trackActivity(TrackActivityRequestDto requestDto){
 
@@ -30,7 +36,11 @@ public class ActivityService {
 
         Activity savedActivity = activityRepository.save(activity);
 
+        kafkaTemplate.send(topicName,String.valueOf(savedActivity.getUserId()), savedActivity);
+
         return activityMapper.toResponseDto(savedActivity);
+
+
 
     }
 
