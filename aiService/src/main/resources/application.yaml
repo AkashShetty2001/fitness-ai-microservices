@@ -27,6 +27,12 @@ server:
 user-service:
   name: userService
 
+gemini:
+  api:
+    url: https://generativelanguage.googleapis.com/v1beta
+    key: ${GEMINI_API_KEY}
+    model: gemini-4-hydrogen
+
 eureka:
   client:
     service-url:
