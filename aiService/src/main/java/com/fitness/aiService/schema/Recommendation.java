@@ -22,6 +22,10 @@ public class Recommendation extends BaseEntity {
 
     private Long userId;
 
+    private ActivityType activityType;
+
+    private String recommendation;
+
     private List<String> improvements;
     private List<String> safetyMeasures;
     private List<String> suggestions;

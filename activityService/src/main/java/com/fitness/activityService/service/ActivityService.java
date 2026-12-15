@@ -36,7 +36,11 @@ public class ActivityService {
 
         Activity savedActivity = activityRepository.save(activity);
 
-        kafkaTemplate.send(topicName,String.valueOf(savedActivity.getUserId()), savedActivity);
+        try {
+            kafkaTemplate.send(topicName, String.valueOf(savedActivity.getUserId()), savedActivity);
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage());
+        }
 
         return activityMapper.toResponseDto(savedActivity);
 

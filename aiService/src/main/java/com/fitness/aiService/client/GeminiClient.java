@@ -1,6 +1,5 @@
 package com.fitness.aiService.client;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -23,12 +22,12 @@ public class GeminiClient {
 
     public String generateRecommendation(String details) {
         Map<String, Object> requestBody = Map.of(
-                "contents", List.of(Map.of(
-                        "parts", List.of(Map.of("text", details)))));
+                "model", model,
+                "input", details);
 
         String response =  geminiRestClient.post()
-                .uri("/models/{model}:generateContent", model)
-                .contentType(MediaType.APPLICATION_JSON)
+                .uri("/interactions")
+                .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .body(requestBody)
                 .retrieve()
                 .body(String.class);

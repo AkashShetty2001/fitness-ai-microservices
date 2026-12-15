@@ -8,6 +8,7 @@ import org.springframework.data.annotation.Id;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.springframework.data.annotation.LastModifiedDate;
 
 @Data
 @NoArgsConstructor
@@ -19,6 +20,9 @@ public abstract class BaseEntity {
 
     @CreatedDate
     private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    private  LocalDateTime updatedAt;
 
     /** Soft-delete marker; null means the record is active. */
     private LocalDateTime deletedAt;
