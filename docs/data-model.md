@@ -12,8 +12,8 @@ erDiagram
 | Reference | Held by | Checked? |
 | --- | --- | --- |
 | `Activity.userId` | activityService | Yes, validated against userService on every write |
-| `Recommendation.userId` | aiService | Validated on the read-by-user endpoint only |
-| `Recommendation.activityId` | aiService | No validation; no call to activityService |
+| `Recommendation.userId` | aiService | Validated on the read-by-user endpoint only; taken from the Kafka event when created |
+| `Recommendation.activityId` | aiService | No validation; taken from the Kafka event (the activity's `id`) |
 
 ## userService: PostgreSQL table `users`
 
@@ -60,10 +60,13 @@ Database `aiFitnessActivityRecommendation`. Class `Recommendation`, extends `Bas
 | `id` | `String` | Mongo `_id` |
 | `activityId` | `String` | The activity this recommendation is about |
 | `userId` | `Long` | The user it is for |
-| `improvements` | `List<String>` | |
+| `activityType` | `ActivityType` | Copied from the activity |
+| `recommendation` | `String` | Analysis text built from Gemini's `analysis` section (`Overall:`, `Pace:`, `Heart Rate:`, `Calories:`). Not returned by the API |
+| `improvements` | `List<String>` | Entries formatted `area: recommendation` |
 | `safetyMeasures` | `List<String>` | |
-| `suggestions` | `List<String>` | |
-| `createdAt` | `LocalDateTime` | Set by `@EnableMongoAuditing` |
+| `suggestions` | `List<String>` | Entries formatted `workout: description` |
+| `createdAt` | `LocalDateTime` | Set by the generator and by `@EnableMongoAuditing` |
+| `updatedAt` | `LocalDateTime` | Set by `@EnableMongoAuditing` |
 | `deletedAt` | `LocalDateTime` | Soft-delete marker; `null` means active |
 
 Queries (`RecommendationRepository`) always filter on `deletedAt IS NULL` and order by `createdAt` descending:
@@ -71,7 +74,19 @@ Queries (`RecommendationRepository`) always filter on `deletedAt IS NULL` and or
 - `findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId)`: all of a user's recommendations.
 - `findFirstByActivityIdAndDeletedAtIsNullOrderByCreatedAtDesc(activityId)`: the newest one for an activity. This implies an activity may accumulate several recommendations over time; only the latest is served.
 
-No indexes are declared on `userId` or `activityId`, so these lookups scan the collection. Nothing in the code creates `Recommendation` documents yet.
+No indexes are declared on `userId` or `activityId`, so these lookups scan the collection.
+
+Documents are created by `ActivityMessageListener` when an activity event arrives from Kafka, after the Gemini answer is parsed. If parsing fails, a document with generic default text is stored instead. There is no uniqueness on `activityId`, so a redelivered event would create a second document for the same activity.
+
+## Kafka message: `activity-events`
+
+Not stored in a database, but it is a contract between the two Mongo services.
+
+| Part | Content |
+| --- | --- |
+| Key | `userId` as a string |
+| Value | JSON of the saved `Activity`: `id`, `userId`, `type`, `duration`, `caloriesBurned`, `startTime`, `metrics` (the `additionalMetrics` map), `createdAt`, `updatedAt` |
+| Type headers | none; aiService always deserializes into its own `Activity` class |
 
 ## Differences between the three models
 
@@ -80,5 +95,5 @@ No indexes are declared on `userId` or `activityId`, so these lookups scan the c
 | Store | PostgreSQL | MongoDB | MongoDB |
 | ID | `Long`, DB-generated | `String` ObjectId | `String` ObjectId |
 | Soft delete | yes | no | field exists, not set by any code |
-| `updatedAt` | yes | yes | no |
+| `updatedAt` | yes | yes | yes (auditing) |
 | Schema control | Flyway migration | none (schemaless) | none (schemaless) |

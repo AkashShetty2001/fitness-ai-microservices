@@ -32,11 +32,29 @@ A concurrent duplicate that slips past step 3 is stopped by the unique constrain
 3. Not found: `InvalidUserException` (404). **Nothing is saved.**
 4. userService unavailable or slow: `UserServiceUnavailableException` (503). **Nothing is saved.**
 5. Map the DTO to an `Activity` and `activityRepository.save`.
-6. Map the saved document to the response DTO (with `id`, `createdAt`, `updatedAt`) and return `201`.
+6. Publish the saved `Activity` to the Kafka topic `activity-events`, keyed by `userId`.
+7. Map the saved document to the response DTO (with `id`, `createdAt`, `updatedAt`) and return `201`.
 
 The rule is **validate first, store only if valid**. The service fails closed: if it cannot verify the user, it refuses to write.
 
+The publish in step 6 is asynchronous. An exception thrown by `send` is rethrown as a `RuntimeException` (after the activity is already saved); a delivery failure reported later is not observed. The `201` does not mean a recommendation exists yet.
+
 ## aiService
+
+### Generate a recommendation: `ActivityMessageListener` and `ActivityAiService`
+
+Triggered by a Kafka message, not by an HTTP request.
+
+1. `ActivityMessageListener.processActivity` receives an `Activity` from topic `activity-events` (group `activity-processor-group`).
+2. `ActivityAiService` builds a prompt from the activity's `type`, `duration`, `caloriesBurned` and `additionalMetrics`, asking for a fixed JSON structure.
+3. `GeminiService` and `GeminiClient` send it to Gemini (`POST /models/{model}:generateContent`, header `x-goog-api-key`, read timeout 5 minutes).
+4. The answer's text parts are joined, any code fence is stripped, and the JSON is mapped to a `Recommendation`: `recommendation` text from the `analysis` sections, `improvements` as `area: recommendation`, `suggestions` as `workout: description`, and `safetyMeasures` from `safety`.
+5. If parsing fails, a default recommendation ("Unable to generate detailed analysis" plus generic advice) is built instead.
+6. `recommendationRepository.save` stores it.
+
+If the Gemini call itself fails (`RestClientException`), the error is logged and the message is dropped: nothing is saved and nothing is retried, so repeated deliveries do not burn API quota.
+
+The user is not re-validated here. `activityService` already validated the user before publishing.
 
 ### User recommendations: `RecommendationService.getUserRecommendations`
 
@@ -77,7 +95,8 @@ GET http://userService/api/v1/users/{userId}/validate     (connect 2 s, read 3 s
 
 ## What does not exist yet
 
-- Generating recommendations. `aiService` has no write path and no call to an AI model, so the `recommendations` collection is only populated if documents are inserted by other means.
-- Triggering anything when an activity is tracked (no events, no call from `activityService` to `aiService`).
+- Retry or dead-letter handling for Kafka messages or Gemini calls.
+- Protection against processing the same activity twice.
+- Returning the generated analysis text (`recommendation`) and `activityType` through the API; they are stored but not in the response DTO.
 - Reading, updating or deleting activities.
 - Login and token issuing.
