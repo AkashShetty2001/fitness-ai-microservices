@@ -1,13 +1,12 @@
 package com.fitness.aiService.client;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
-import com.fitness.aiService.schema.Activity;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,17 +21,15 @@ public class GeminiClient {
 
     public String generateRecommendation(String details) {
         Map<String, Object> requestBody = Map.of(
-                "model", model,
-                "input", details);
+                "contents", List.of(
+                        Map.of("parts", List.of(Map.of("text", details)))));
 
-        String response =  geminiRestClient.post()
-                .uri("/interactions")
-                .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+        return geminiRestClient.post()
+                .uri("/models/{model}:generateContent", model)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(requestBody)
                 .retrieve()
                 .body(String.class);
-        return response;
     }
-
 
 }

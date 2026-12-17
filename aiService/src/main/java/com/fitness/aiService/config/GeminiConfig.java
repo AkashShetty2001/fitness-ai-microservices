@@ -14,7 +14,7 @@ public class GeminiConfig {
     private static final String API_KEY_HEADER = "x-goog-api-key";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     // LLM completions routinely take far longer than internal service calls.
-    private static final Duration READ_TIMEOUT = Duration.ofSeconds(120);
+    private static final Duration READ_TIMEOUT = Duration.ofMinutes(5);
 
     // Built from a fresh RestClient.builder() rather than the @LoadBalanced one:
     // Gemini is an external host, not a Eureka-registered service.

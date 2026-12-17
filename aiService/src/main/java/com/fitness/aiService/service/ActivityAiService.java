@@ -35,14 +35,15 @@ public class ActivityAiService {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode rootNode = mapper.readTree(aiResponse);
 
-            JsonNode textNode = rootNode.path("candidates")
+            // Gemini may split one JSON answer across several parts; reading only the first truncates it.
+            StringBuilder generatedText = new StringBuilder();
+            rootNode.path("candidates")
                     .get(0)
                     .path("content")
                     .path("parts")
-                    .get(0)
-                    .path("text");
+                    .forEach(part -> generatedText.append(part.path("text").asString("")));
 
-            String jsonContent = textNode.asString()
+            String jsonContent = generatedText.toString()
                     .replaceAll("```json\\n","")
                     .replaceAll("\\n```", "")
                     .trim();

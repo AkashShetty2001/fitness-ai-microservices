@@ -26,7 +26,7 @@ public class ActivityMessageListener {
 
         } catch (RestClientException ex) {
             // Not rethrown: Kafka redelivery would repeat the Gemini call and use up the API quota
-            log.error("Gemini call failed for user {}: {}", activity.getUserId(), ex.getMessage());
+            log.error("Gemini call failed for user {}", activity.getUserId(), ex);
         }
     }
 }
