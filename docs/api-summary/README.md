@@ -8,4 +8,4 @@
 
 ## Not yet implemented
 
-Login, token issuing, update/delete user endpoints, authorization on endpoints, Kafka and other services. The registration and profile endpoints are currently open (no authentication filter is configured), so any caller can read any profile by ID.
+Login, token issuing, update/delete user endpoints, authorization on endpoints. (activityService and aiService, including their Kafka flow, are covered in [../architecture.md](../architecture.md) and [../business-logic.md](../business-logic.md).) The registration and profile endpoints are currently open (no authentication filter is configured), so any caller can read any profile by ID.

@@ -5,6 +5,7 @@ What the code uses today and how each piece works. Versions come from `userServi
 | Topic | File |
 | --- | --- |
 | BCrypt password hashing | [bcrypt-password-hashing.md](bcrypt-password-hashing.md) |
+| Kafka producer and consumer | [kafka.md](kafka.md) |
 | Bean Validation and error handling | [validation-and-errors.md](validation-and-errors.md) |
 | MapStruct mapping | [mapstruct.md](mapstruct.md) |
 | JPA auditing and soft delete | [persistence.md](persistence.md) |
@@ -31,4 +32,4 @@ What the code uses today and how each piece works. Versions come from `userServi
 
 ## Not in the code yet
 
-JWT and Kafka. Add a page here when they are introduced.
+JWT. Add a page here when it is introduced.
